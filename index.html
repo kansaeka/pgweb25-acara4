@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Leaflet JS</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/gokertanrisever/leaflet-ruler@master/src/leaflet-ruler.css"
+        integrity="sha384-P9DABSdtEY/XDbEInD3q+PlL+BjqPCXGcF8EkhtKSfSTr/dS5PBKa9+/PMkW2xsY" crossorigin="anonymous" />
+    <link rel="stylesheet"
+        href="leaflet.mouseCoordinate-master/leaflet.mouseCoordinate-master/dist/leaflet.mousecoordinate.css">
+
+    <style>
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+
+        #map {
+            width: 100%;
+            height: 100vh;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/gh/gokertanrisever/leaflet-ruler@master/src/leaflet-ruler.js"
+        integrity="sha384-8SqKZR7V8uOetpjjbcNJHvwuHpb074WS0UXjCLhzfJUqYn3B/uWx1WVv5mwRp1mV"
+        crossorigin="anonymous"></script>
+    <script
+        src="leaflet.mouseCoordinate-master/leaflet.mouseCoordinate-master/dist/leaflet.mousecoordinate.js"></script>
+
+    <script>
+        var map = L.map('map').setView([-7.774819674732115, 110.37463366074216], 15);
+
+        var osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        });
+
+        var Esri_WorldImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Esri World Imagery'
+        });
+
+        var rupabumiindonesia = L.tileLayer('https://geoservices.big.go.id/rbi/rest/services/BASEMAP/Rupabumi_Indonesia/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Badan Informasi Geospasial'
+        });
+
+        var CartoDB_VoyagerLabelsUnder = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        });
+
+        Esri_WorldImagery.addTo(map);
+
+        // Marker & Circle: sekitar Tugu Jogja
+        var marker1 = L.marker([-7.782889, 110.367082])
+            .addTo(map)
+            .bindPopup('Ini Tugu Jogja')
+            .openPopup();
+
+        var marker2 = L.marker([-7.783900, 110.366800])
+            .addTo(map)
+            .bindPopup('Sekitar kawasan Tugu Jogja');
+
+        var circle = L.circle([-7.783200, 110.366900], {
+            color: "yellow",
+            opacity: 0.5,
+            fillColor: "#000000",
+            fillOpacity: 0.5,
+            radius: 300,
+        }).addTo(map);
+
+        // Polyline: kawasan Jalan Abu Bakar Ali
+        var vertexPolyline = [
+            [-7.789500, 110.369800],
+            [-7.789100, 110.370900],
+            [-7.788600, 110.372000],
+        ];
+        var polyline = L.polyline(vertexPolyline, {
+            color: "red",
+            weight: 5,
+            opacity: 1,
+        }).addTo(map);
+
+        // Polygon: masih di sekitar Abu Bakar Ali (berdekatan dengan polyline)
+        var vertexPolygon = [
+            [-7.789700, 110.371800],
+            [-7.789400, 110.372400],
+            [-7.788800, 110.372200],
+            [-7.789000, 110.371600],
+            [-7.789700, 110.371800]
+        ];
+        var polygon = L.polygon(vertexPolygon, {
+            color: "blue",
+            weight: 3,
+            opacity: 1,
+            fillColor: "#e81313",
+            fillOpacity: 0.5,
+        }).addTo(map);
+
+
+        circle.bindPopup("Ini adalah Area Berbahaya").openPopup();
+        circle.bindTooltip("<b>Jangan diklik</b> <br> Ini adalah tooltip circle", { sticky: true }).openTooltip();
+
+        L.control.scale({ position: "topleft" }).addTo(map);
+
+        var baseMaps = {
+            "OpenStreetMap": osm,
+            "Esri World Imagery": Esri_WorldImagery,
+            "Rupa Bumi Indonesia": rupabumiindonesia,
+            "Carto Voyager": CartoDB_VoyagerLabelsUnder,
+        };
+
+        var overlayMaps = {
+            "Marker Satu": marker1,
+            "Marker Dua": marker2,
+            "Zona Bahaya": circle,
+        };
+
+        L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+        map.locate({ setView: true, maxZoom: 16 });
+
+        function onLocationFound(e) {
+            var radius = e.accuracy / 2;
+            L.marker(e.latlng).addTo(map).bindPopup("Anda berada dalam radius " + radius + " meter dari titik ini").openPopup();
+            L.circle(e.latlng, radius).addTo(map);
+        }
+        map.on("locationfound", onLocationFound);
+
+        function onLocationError(e) {
+            alert(e.message);
+        }
+        map.on("locationerror", onLocationError);
+
+        L.control.ruler().addTo(map);
+
+        L.control.mouseCoordinate({
+            utm: true,
+            gpsLong: false
+        }).addTo(map);
+    </script>
+</body>
+
+</html>
